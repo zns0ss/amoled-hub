@@ -12,7 +12,7 @@
 	==================================================================
 ]]
 
-local HUB_VERSION = "1.2.0"
+local HUB_VERSION = "1.3.0"
 
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
@@ -735,8 +735,8 @@ stroke(main, C.line, 1, 0.2)
 
 local function sizeMain()
 	local v = viewport()
-	local w = clamp(v.X - 40, 300, 1000)
-	local h = clamp(v.Y - 56, 380, 660)
+	local w = clamp(v.X - 40, 280, 780)
+	local h = clamp(v.Y - 56, 340, 520)
 	main.Size = UDim2.fromOffset(w, h)
 	main.Position = UDim2.fromOffset(math.floor((v.X - w) / 2), math.floor((v.Y - h) / 2))
 end
@@ -1307,12 +1307,90 @@ if camera then
 	end)
 end
 
+--------------------------------------------------------------------
+-- minimize -> 50px floating square
+--------------------------------------------------------------------
+local floating = mk("TextButton", {
+	Parent = gui,
+	Size = UDim2.fromOffset(50, 50),
+	Position = UDim2.new(0, 14, 0, 96),
+	BackgroundColor3 = C.base,
+	BorderSizePixel = 0,
+	AutoButtonColor = false,
+	Text = "",
+	Visible = false,
+	ZIndex = 5,
+})
+corner(floating, 12)
+stroke(floating, C.line, 1, 0.05)
+local floatingDot = mk("Frame", {
+	Parent = floating,
+	Size = UDim2.fromOffset(12, 12),
+	Position = UDim2.fromScale(0.5, 0.5),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundColor3 = C.accent,
+	BorderSizePixel = 0,
+})
+corner(floatingDot, 6)
+
+local minimized = false
+local function setMinimized(state)
+	minimized = state
+	main.Visible = not state
+	floating.Visible = state
+	engineMenu.Visible = false
+	overlay.Visible = false
+end
+
+makeButton(header, "-", UDim2.fromOffset(26, 28), UDim2.new(1, -124, 0, 10), C.cardOn, C.dim, function()
+	setMinimized(true)
+end, 8, 15)
+
+do
+	local dragging, moved = false, false
+	local dragStart, startPos
+
+	floating.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			moved = false
+			dragStart = input.Position
+			startPos = floating.Position
+		end
+	end)
+
+	UIS.InputChanged:Connect(function(input)
+		if not dragging then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			local delta = input.Position - dragStart
+			if math.abs(delta.X) > 6 or math.abs(delta.Y) > 6 then
+				moved = true
+			end
+			floating.Position = UDim2.fromOffset(
+				math.floor(startPos.X.Offset + delta.X),
+				math.floor(startPos.Y.Offset + delta.Y)
+			)
+		end
+	end)
+
+	UIS.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if dragging and not moved then
+				setMinimized(false)
+			end
+			dragging = false
+		end
+	end)
+end
+
 UIS.InputBegan:Connect(function(input, busy)
 	if busy then
 		return
 	end
 	if input.KeyCode == Enum.KeyCode.RightShift then
-		main.Visible = not main.Visible
+		setMinimized(not minimized)
 	end
 end)
 

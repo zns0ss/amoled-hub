@@ -25,6 +25,13 @@ loadstring(game:HttpGet("https://your.host/ScriptHubAMOLED.lua"))()
 
 RightShift hides / shows the window.
 
+## Minimize
+
+The `-` button in the header (or RightShift) hides the window and leaves a 50x50 black square on screen.
+Drag it anywhere, tap it to bring the hub back. RightShift toggles both ways.
+
+The window caps at 780x520 and shrinks with the viewport (floor 280x340).
+
 ## Palette (true AMOLED)
 
 | token | value | use |
