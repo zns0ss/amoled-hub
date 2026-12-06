@@ -209,6 +209,12 @@ rawget(localPlayer, "__props").Name = "MockPlayer"
 rawget(services.Players, "__props").LocalPlayer = localPlayer
 
 local function payloadFor(url)
+	if url:find("api.github.com", 1, true) then
+		return { { sha = "abc123def456", commit = { message = "v1.3.0: test build\n\nbody line" } } }
+	end
+	if url:find("jsdelivr.net/gh/zns0ss/amoled-hub@abc123def456", 1, true) then
+		return 'local HUB_VERSION = "1.3.0"\n-- ' .. string.rep("z", 3000) .. '\nprint("sha build")'
+	end
 	if url:find("raw.githubusercontent", 1, true) then
 		return 'local HUB_VERSION  = "1.1.0"\n-- ' .. string.rep("x", 3000) .. '\nprint("stale mirror")'
 	end

@@ -78,19 +78,28 @@ RScripts API key (optional, session only) switches to `api.rscripts.net/v1` with
 
 `HUB_VERSION` lives at the top of the file and is printed next to the title.
 
-On boot (2 s delay, silent) the hub polls every mirror in `UPDATE_MIRRORS`, parses the remote `HUB_VERSION` and keeps the highest one.
-Both jsDelivr and raw.githubusercontent are polled on purpose: the raw CDN copy lags a push by ~5 minutes and would otherwise hide fresh builds.
-If the remote build is newer, a toast appears with an `UPDATE` button that downloads the new file and restarts the UI in place
-(the old ScreenGui is destroyed, the new chunk runs immediately — no re-execute needed).
+Pipeline:
+
+1. **version** — `GET api.github.com/repos/zns0ss/amoled-hub/commits?path=ScriptHubAMOLED.lua&per_page=1`,
+   read from the **commit subject**. The API is never CDN-cached, so a push is visible instantly.
+2. **download** — `cdn.jsdelivr.net/gh/zns0ss/amoled-hub@<that commit sha>/ScriptHubAMOLED.lua`.
+   Pinning the sha makes the fetch immutable, so a stale `@main` can never be served.
+3. **fallback** — if the API is rate-limited, both mirrors are polled and the highest `HUB_VERSION` wins.
+
+On boot (2 s delay, silent) the check runs. If the remote build is newer, a toast appears with an `UPDATE`
+button that downloads the new file and restarts the UI in place — no re-execute needed.
+
+**Convention:** every push that ships a build must have a commit subject starting with `vX.Y.Z:`,
+because that subject is what the updater reads.
 
 ```
-getgenv().AMOLEDHub.version        -- running version (1.1.1)
-getgenv().AMOLEDHub.updateState    -- { remote, available, checked }
-getgenv().AMOLEDHub.checkUpdate()  -- manual check, shows a toast either way
+getgenv().AMOLEDHub.version        -- running version (1.1.2)
+getgenv().AMOLEDHub.updateState    -- { checked, available, remote, sha, source }
+getgenv().AMOLEDHub.checkUpdate()  -- manual check, toasts either way
 getgenv().AMOLEDHub.applyUpdate()  -- download + swap now
 ```
 
-Set `AUTO_UPDATE = true` at the top of the file to swap builds without asking (applies once per session).
+`AUTO_UPDATE = true` at the top of the file swaps builds without asking (once per session).
 
 ## Options
 

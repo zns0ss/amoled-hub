@@ -12,13 +12,18 @@
 	==================================================================
 ]]
 
-local HUB_VERSION  = "1.1.1"
-local AUTO_UPDATE  = false
--- first mirror that answers wins; the highest version across mirrors is used
-local UPDATE_MIRRORS = {
-	"https://cdn.jsdelivr.net/gh/zns0ss/amoled-hub@main/ScriptHubAMOLED.lua",
-	"https://raw.githubusercontent.com/zns0ss/amoled-hub/main/ScriptHubAMOLED.lua",
-}
+local HUB_VERSION = "1.1.2"
+local AUTO_UPDATE = false
+
+-- update pipeline:
+--   version  <- commit subject of the newest commit touching the file (GitHub API, never cached)
+--   download <- jsDelivr pinned to that exact commit sha (immutable, no stale branch ref)
+--   fallback <- HUB_VERSION parsed out of the mirrors, highest wins
+local GH_REPO  = "zns0ss/amoled-hub"
+local GH_FILE  = "ScriptHubAMOLED.lua"
+local GH_API   = "https://api.github.com/repos/" .. GH_REPO .. "/commits?path=" .. GH_FILE .. "&per_page=1"
+local CDN_BASE = "https://cdn.jsdelivr.net/gh/" .. GH_REPO .. "@"
+local RAW_URL  = "https://raw.githubusercontent.com/" .. GH_REPO .. "/main/" .. GH_FILE
 
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
@@ -1930,40 +1935,61 @@ end
 --------------------------------------------------------------------
 -- updater
 --------------------------------------------------------------------
-local updateState = { remote = nil, available = false, checked = false, source = nil, body = nil }
+local updateState = { checked = false, available = false, remote = nil, sha = nil, source = nil }
 
--- raw.githubusercontent serves a CDN copy that lags ~5 min behind a push,
--- so every mirror is polled and the highest version wins.
-local function fetchRemoteBuild()
-	local bestVersion, bestBody, bestUrl = nil, nil, nil
-	for _, url in ipairs(UPDATE_MIRRORS) do
-		local body = httpGet(url, { ["Accept"] = "text/plain,*/*" })
-		local version = body and body:match("HUB_VERSION%s*=%s*\"([%d%.]+)\"")
-		if version and (#body > 2000) then
-			if not bestVersion or versionNumber(version) > versionNumber(bestVersion) then
-				bestVersion, bestBody, bestUrl = version, body, url
-			end
+local function fetchBuild(sha)
+	local url = sha and (CDN_BASE .. sha .. "/" .. GH_FILE) or RAW_URL
+	local body = httpGet(url, { ["Accept"] = "text/plain,*/*" })
+	if not body or #body < 2000 then
+		body = httpGet(RAW_URL, { ["Accept"] = "text/plain,*/*" })
+		url = RAW_URL
+	end
+	return body, url
+end
+
+local function fetchRemoteVersion()
+	local body = httpGet(GH_API, { ["Accept"] = "application/vnd.github+json" })
+	local data = body and jsonDecode(body)
+	if type(data) == "table" and type(data[1]) == "table" then
+		local commit = data[1]
+		local message = (type(commit.commit) == "table" and commit.commit.message) or ""
+		local version = message:match("^[vV](%d+%.%d+%.%d+)")
+		if version then
+			return version, commit.sha, "api"
 		end
 	end
-	return bestVersion, bestBody, bestUrl
+	-- fallback: both mirrors, highest version wins
+	local best, bestSource, bestUrl = nil, nil, nil
+	for _, url in ipairs({ CDN_BASE .. "main/" .. GH_FILE, RAW_URL }) do
+		local source = httpGet(url, { ["Accept"] = "text/plain,*/*" })
+		local version = source and source:match("HUB_VERSION%s*=%s*\"([%d%.]+)\"")
+		if version and (not best or versionNumber(version) > versionNumber(best)) then
+			best, bestSource, bestUrl = version, source, url
+		end
+	end
+	return best, nil, bestUrl, bestSource
 end
 
 local applyUpdate = function(silent)
 	task.spawn(function()
-		local remote, body = fetchRemoteBuild()
+		local version, sha = updateState.remote, updateState.sha
+		if not version then
+			version, sha = fetchRemoteVersion()
+			updateState.remote, updateState.sha = version, sha
+		end
+		local body, url = fetchBuild(sha)
 		if not body then
-			if not silent then
-				notify("Update download failed - every mirror is stale or unreachable", "bad")
-			end
+			notify("Update download failed - no source answered", "bad")
 			return
 		end
+		updateState.source = url
 		local loader = loadstring or load
 		local chunk, compileError = loader(body, "@AMOLED/update")
 		if not chunk then
 			notify("Update compile error: " .. tostring(compileError), "bad")
 			return
 		end
-		notify(string.format("Updating to v%s...", tostring(remote)), "accent")
+		notify(string.format("Updating to v%s...", tostring(version or "?")), "accent")
 		pcall(function()
 			gui:Destroy()
 		end)
@@ -1976,18 +2002,18 @@ end
 
 local checkUpdate = function(silent)
 	task.spawn(function()
-		local remote, body, url = fetchRemoteBuild()
+		local version, sha, source, body = fetchRemoteVersion()
 		updateState.checked = true
-		if not remote then
+		if not version then
 			if not silent then
-				notify("Update check failed - no mirror answered", "warn")
+				notify("Update check failed - API and mirrors both silent", "warn")
 			end
 			return
 		end
-		updateState.remote = remote
-		updateState.source = url
-		updateState.body = body
-		if versionNumber(remote) > versionNumber(HUB_VERSION) then
+		updateState.remote = version
+		updateState.sha = sha
+		updateState.source = source
+		if versionNumber(version) > versionNumber(HUB_VERSION) then
 			updateState.available = true
 			if AUTO_UPDATE and not _G.__amoledAutoUpdated then
 				_G.__amoledAutoUpdated = true
@@ -1995,7 +2021,7 @@ local checkUpdate = function(silent)
 				return
 			end
 			notify(
-				string.format("Update available: v%s (running v%s)", remote, HUB_VERSION),
+				string.format("Update available: v%s (running v%s)", version, HUB_VERSION),
 				"warn",
 				"UPDATE",
 				function()
