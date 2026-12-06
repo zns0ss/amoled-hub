@@ -12,7 +12,7 @@
 	==================================================================
 ]]
 
-local HUB_VERSION = "1.3.0"
+local HUB_VERSION = "1.4.0"
 
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
@@ -735,8 +735,8 @@ stroke(main, C.line, 1, 0.2)
 
 local function sizeMain()
 	local v = viewport()
-	local w = clamp(v.X - 40, 280, 780)
-	local h = clamp(v.Y - 56, 340, 520)
+	local w = clamp(v.X - 40, 280, 560)
+	local h = clamp(v.Y - 56, 330, 500)
 	main.Size = UDim2.fromOffset(w, h)
 	main.Position = UDim2.fromOffset(math.floor((v.X - w) / 2), math.floor((v.Y - h) / 2))
 end
@@ -747,7 +747,7 @@ sizeMain()
 --------------------------------------------------------------------
 local header = mk("Frame", {
 	Parent = main,
-	Size = UDim2.new(1, 0, 0, 48),
+	Size = UDim2.new(1, 0, 0, 44),
 	BackgroundColor3 = C.panel,
 	BorderSizePixel = 0,
 })
@@ -763,24 +763,24 @@ mk("Frame", {
 local accentDot = mk("Frame", {
 	Parent = header,
 	Size = UDim2.fromOffset(6, 6),
-	Position = UDim2.fromOffset(18, 21),
+	Position = UDim2.fromOffset(18, 19),
 	BackgroundColor3 = C.accent,
 	BorderSizePixel = 0,
 })
 corner(accentDot, 3)
 
-label(header, "SCRIPT HUB", UDim2.fromOffset(200, 48), UDim2.fromOffset(32, 0), C.text, FONT_B, 14)
-label(header, "v" .. HUB_VERSION, UDim2.fromOffset(60, 48), UDim2.fromOffset(128, 1), C.faint, FONT, 10)
+label(header, "SCRIPT HUB", UDim2.fromOffset(200, 44), UDim2.fromOffset(32, 0), C.text, FONT_B, 14)
+label(header, "v" .. HUB_VERSION, UDim2.fromOffset(60, 44), UDim2.fromOffset(124, 0), C.faint, FONT, 10)
 
-local closeButton = makeButton(header, "X", UDim2.fromOffset(30, 28), UDim2.new(1, -46, 0, 10), C.cardOn, C.dim, function()
+local closeButton = makeButton(header, "X", UDim2.fromOffset(28, 26), UDim2.new(1, -40, 0, 9), C.cardOn, C.dim, function()
 	gui:Destroy()
 end, 8, 13)
 
-local keyButton = makeButton(header, "KEY", UDim2.fromOffset(36, 28), UDim2.new(1, -88, 0, 10), C.cardOn, C.dim, function()
+local keyButton = makeButton(header, "KEY", UDim2.fromOffset(32, 26), UDim2.new(1, -76, 0, 9), C.cardOn, C.dim, function()
 	openKeyPrompt()
 end, 8, 11)
 
-local providerButton = makeButton(header, "ScriptBlox  v", UDim2.fromOffset(148, 28), UDim2.new(1, -242, 0, 10), C.cardOn, C.text, function()
+local providerButton = makeButton(header, "ScriptBlox  v", UDim2.fromOffset(126, 26), UDim2.new(1, -248, 0, 9), C.cardOn, C.text, function()
 	local menu = header.Parent and main:FindFirstChild("EngineMenu")
 	if menu then
 		menu.Visible = not menu.Visible
@@ -791,8 +791,8 @@ end, 8, 12)
 local engineMenu = mk("Frame", {
 	Parent = main,
 	Name = "EngineMenu",
-	Size = UDim2.new(0, 168, 0, 0),
-	Position = UDim2.new(1, -242, 0, 44),
+	Size = UDim2.new(0, 126, 0, 0),
+	Position = UDim2.new(1, -248, 0, 40),
 	BackgroundColor3 = C.card,
 	BorderSizePixel = 0,
 	Visible = false,
@@ -857,8 +857,8 @@ engineEntries[hub.engine].TextColor3 = C.accent
 --------------------------------------------------------------------
 local searchRow = mk("Frame", {
 	Parent = main,
-	Size = UDim2.new(1, -32, 0, 36),
-	Position = UDim2.fromOffset(16, 58),
+	Size = UDim2.new(1, -28, 0, 34),
+	Position = UDim2.fromOffset(14, 52),
 	BackgroundColor3 = C.card,
 	BorderSizePixel = 0,
 })
@@ -922,8 +922,8 @@ end, 7, 10)
 --------------------------------------------------------------------
 local tabsRow = mk("Frame", {
 	Parent = main,
-	Size = UDim2.new(1, -32, 0, 30),
-	Position = UDim2.fromOffset(16, 102),
+	Size = UDim2.new(1, -28, 0, 28),
+	Position = UDim2.fromOffset(14, 92),
 	BackgroundTransparency = 1,
 })
 
@@ -958,8 +958,8 @@ makeTab("saved", "SAVED", 2)
 --------------------------------------------------------------------
 local list = mk("ScrollingFrame", {
 	Parent = main,
-	Size = UDim2.new(1, -32, 1, -210),
-	Position = UDim2.fromOffset(16, 142),
+	Size = UDim2.new(1, -28, 1, -186),
+	Position = UDim2.fromOffset(14, 126),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	ScrollBarThickness = 3,
@@ -980,23 +980,23 @@ mk("UIListLayout", {
 --------------------------------------------------------------------
 local bottom = mk("Frame", {
 	Parent = main,
-	Size = UDim2.new(1, -32, 0, 40),
-	Position = UDim2.new(0, 16, 1, -54),
+	Size = UDim2.new(1, -28, 0, 36),
+	Position = UDim2.new(0, 14, 1, -48),
 	BackgroundTransparency = 1,
 })
 
 local statusLabel = label(bottom, "", UDim2.new(0.5, -120, 0, 20), UDim2.new(0, 0, 0, 10), C.faint, FONT, 11)
 
-local prevButton = makeButton(bottom, "< PREV", UDim2.fromOffset(64, 28), UDim2.new(1, -222, 0, 6), C.card, C.dim, function()
+local prevButton = makeButton(bottom, "< PREV", UDim2.fromOffset(60, 26), UDim2.new(1, -206, 0, 5), C.card, C.dim, function()
 	if hub.page > 1 and not hub.busy then
 		hub.page = hub.page - 1
 		fetchPage()
 	end
 end, 8, 11)
 
-local pageLabel = label(bottom, "1 / 1", UDim2.fromOffset(90, 28), UDim2.new(1, -156, 0, 6), C.dim, FONT, 11, Enum.TextXAlignment.Center)
+local pageLabel = label(bottom, "1 / 1", UDim2.fromOffset(84, 26), UDim2.new(1, -146, 0, 5), C.dim, FONT, 11, Enum.TextXAlignment.Center)
 
-local nextButton = makeButton(bottom, "NEXT >", UDim2.fromOffset(64, 28), UDim2.new(1, -64, 0, 6), C.card, C.dim, function()
+local nextButton = makeButton(bottom, "NEXT >", UDim2.fromOffset(60, 26), UDim2.new(1, -60, 0, 5), C.card, C.dim, function()
 	if hub.page < hub.pages and not hub.busy then
 		hub.page = hub.page + 1
 		fetchPage()
@@ -1010,7 +1010,7 @@ local toasts = mk("Frame", {
 	Parent = gui,
 	AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, -18, 1, -18),
-	Size = UDim2.fromOffset(300, 0),
+	Size = UDim2.fromOffset(260, 0),
 	BackgroundTransparency = 1,
 	AutomaticSize = Enum.AutomaticSize.Y,
 	ZIndex = 200,
@@ -1342,7 +1342,7 @@ local function setMinimized(state)
 	overlay.Visible = false
 end
 
-makeButton(header, "-", UDim2.fromOffset(26, 28), UDim2.new(1, -124, 0, 10), C.cardOn, C.dim, function()
+makeButton(header, "-", UDim2.fromOffset(28, 26), UDim2.new(1, -110, 0, 9), C.cardOn, C.dim, function()
 	setMinimized(true)
 end, 8, 15)
 
@@ -1683,7 +1683,7 @@ end
 local function createCard(row, order)
 	local card = mk("Frame", {
 		Parent = list,
-		Size = UDim2.new(1, -8, 0, 118),
+		Size = UDim2.new(1, -8, 0, 112),
 		BackgroundColor3 = C.card,
 		BorderSizePixel = 0,
 		LayoutOrder = order,
@@ -1764,7 +1764,7 @@ local function createCard(row, order)
 	local badgeRow = mk("Frame", {
 		Parent = card,
 		Size = UDim2.new(1, -116, 0, 16),
-		Position = UDim2.fromOffset(108, 70),
+		Position = UDim2.fromOffset(108, 66),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 	})
@@ -1803,7 +1803,7 @@ local function createCard(row, order)
 	local buttonRow = mk("Frame", {
 		Parent = card,
 		Size = UDim2.new(1, -20, 0, 22),
-		Position = UDim2.fromOffset(10, 88),
+		Position = UDim2.fromOffset(10, 84),
 		BackgroundTransparency = 1,
 	})
 
