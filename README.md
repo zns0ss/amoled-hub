@@ -4,8 +4,7 @@
 loadstring(game:HttpGet("https://cdn.jsdelivr.net/gh/zns0ss/amoled-hub@main/ScriptHubAMOLED.lua"))()
 ```
 
-`raw.githubusercontent.com/zns0ss/amoled-hub/main/ScriptHubAMOLED.lua` works too, but its CDN copy lags a push by ~5 min.
-jsDelivr is fresher; after pushing, purge it with `curl https://purge.jsdelivr.net/gh/zns0ss/amoled-hub@main/ScriptHubAMOLED.lua`.
+`raw.githubusercontent.com` carries a CDN copy that can lag a push by ~5 minutes; re-run the loader to pick up a new build.
 
 Standalone script hub UI for Roblox executors. Pure Luau, single file, zero dependency on Nameless Admin.
 
@@ -73,33 +72,6 @@ No loadstring is ever executed by `COPY`, and no clipboard API means the line op
 RScripts API key (optional, session only) switches to `api.rscripts.net/v1` with `Authorization: Bearer <key>`.
 
 `Parse` is defensive: it accepts `result.scripts`, `data[1]`, `data.item`, `data.scripts`, `info.maxPages`, `pagination.hasMore`, and splits `variants[]` into independent rows so saving one variant never overwrites a sibling.
-
-## Updater
-
-`HUB_VERSION` lives at the top of the file and is printed next to the title.
-
-Pipeline:
-
-1. **version** — `GET api.github.com/repos/zns0ss/amoled-hub/commits?path=ScriptHubAMOLED.lua&per_page=1`,
-   read from the **commit subject**. The API is never CDN-cached, so a push is visible instantly.
-2. **download** — `cdn.jsdelivr.net/gh/zns0ss/amoled-hub@<that commit sha>/ScriptHubAMOLED.lua`.
-   Pinning the sha makes the fetch immutable, so a stale `@main` can never be served.
-3. **fallback** — if the API is rate-limited, both mirrors are polled and the highest `HUB_VERSION` wins.
-
-On boot (2 s delay, silent) the check runs. If the remote build is newer, a toast appears with an `UPDATE`
-button that downloads the new file and restarts the UI in place — no re-execute needed.
-
-**Convention:** every push that ships a build must have a commit subject starting with `vX.Y.Z:`,
-because that subject is what the updater reads.
-
-```
-getgenv().AMOLEDHub.version        -- running version (1.1.2)
-getgenv().AMOLEDHub.updateState    -- { checked, available, remote, sha, source }
-getgenv().AMOLEDHub.checkUpdate()  -- manual check, toasts either way
-getgenv().AMOLEDHub.applyUpdate()  -- download + swap now
-```
-
-`AUTO_UPDATE = true` at the top of the file swaps builds without asking (once per session).
 
 ## Options
 
