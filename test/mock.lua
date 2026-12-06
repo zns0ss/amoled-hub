@@ -210,7 +210,10 @@ rawget(services.Players, "__props").LocalPlayer = localPlayer
 
 local function payloadFor(url)
 	if url:find("raw.githubusercontent", 1, true) then
-		return 'local HUB_VERSION  = "9.9.9"\nprint("remote build")'
+		return 'local HUB_VERSION  = "1.1.0"\n-- ' .. string.rep("x", 3000) .. '\nprint("stale mirror")'
+	end
+	if url:find("jsdelivr", 1, true) then
+		return 'local HUB_VERSION  = "1.2.0"\n-- ' .. string.rep("y", 3000) .. '\nprint("fresh mirror")'
 	end
 	if url:find("scriptblox", 1, true) then
 		return {

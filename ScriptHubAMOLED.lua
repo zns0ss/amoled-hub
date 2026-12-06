@@ -12,9 +12,13 @@
 	==================================================================
 ]]
 
-local HUB_VERSION  = "1.1.0"
-local UPDATE_RAW   = "https://raw.githubusercontent.com/zns0ss/amoled-hub/main/ScriptHubAMOLED.lua"
+local HUB_VERSION  = "1.1.1"
 local AUTO_UPDATE  = false
+-- first mirror that answers wins; the highest version across mirrors is used
+local UPDATE_MIRRORS = {
+	"https://cdn.jsdelivr.net/gh/zns0ss/amoled-hub@main/ScriptHubAMOLED.lua",
+	"https://raw.githubusercontent.com/zns0ss/amoled-hub/main/ScriptHubAMOLED.lua",
+}
 
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
@@ -1926,52 +1930,63 @@ end
 --------------------------------------------------------------------
 -- updater
 --------------------------------------------------------------------
-local updateState = { remote = nil, available = false, checked = false }
+local updateState = { remote = nil, available = false, checked = false, source = nil, body = nil }
+
+-- raw.githubusercontent serves a CDN copy that lags ~5 min behind a push,
+-- so every mirror is polled and the highest version wins.
+local function fetchRemoteBuild()
+	local bestVersion, bestBody, bestUrl = nil, nil, nil
+	for _, url in ipairs(UPDATE_MIRRORS) do
+		local body = httpGet(url, { ["Accept"] = "text/plain,*/*" })
+		local version = body and body:match("HUB_VERSION%s*=%s*\"([%d%.]+)\"")
+		if version and (#body > 2000) then
+			if not bestVersion or versionNumber(version) > versionNumber(bestVersion) then
+				bestVersion, bestBody, bestUrl = version, body, url
+			end
+		end
+	end
+	return bestVersion, bestBody, bestUrl
+end
 
 local applyUpdate = function(silent)
 	task.spawn(function()
-		local source, code = httpGet(UPDATE_RAW .. "?t=" .. tostring(os.time()), { ["Accept"] = "text/plain,*/*" })
-		if not source then
+		local remote, body = fetchRemoteBuild()
+		if not body then
 			if not silent then
-				notify("Update download failed (" .. tostring(code) .. ")", "bad")
+				notify("Update download failed - every mirror is stale or unreachable", "bad")
 			end
 			return
 		end
 		local loader = loadstring or load
-		local chunk, compileError = loader(source, "@AMOLED/update")
+		local chunk, compileError = loader(body, "@AMOLED/update")
 		if not chunk then
 			notify("Update compile error: " .. tostring(compileError), "bad")
 			return
 		end
-		notify("Updating to the latest build...", "accent")
+		notify(string.format("Updating to v%s...", tostring(remote)), "accent")
 		pcall(function()
 			gui:Destroy()
 		end)
 		local ok, runtimeError = pcall(chunk)
-		if not ok then
-			if warn then
-				warn("[AMOLED] update failed: " .. tostring(runtimeError))
-			end
+		if not ok and warn then
+			warn("[AMOLED] update failed: " .. tostring(runtimeError))
 		end
 	end)
 end
 
 local checkUpdate = function(silent)
 	task.spawn(function()
-		local body, code = httpGet(UPDATE_RAW .. "?t=" .. tostring(os.time()), { ["Accept"] = "text/plain,*/*" })
+		local remote, body, url = fetchRemoteBuild()
 		updateState.checked = true
-		if not body then
+		if not remote then
 			if not silent then
-				notify("Update check failed (" .. tostring(code) .. ")", "warn")
+				notify("Update check failed - no mirror answered", "warn")
 			end
 			return
 		end
-		local remote = body:match("HUB_VERSION%s*=%s*\"([%d%.]+)\"")
-		if not remote then
-			updateState.checked = true
-			return
-		end
 		updateState.remote = remote
+		updateState.source = url
+		updateState.body = body
 		if versionNumber(remote) > versionNumber(HUB_VERSION) then
 			updateState.available = true
 			if AUTO_UPDATE and not _G.__amoledAutoUpdated then
@@ -1987,9 +2002,11 @@ local checkUpdate = function(silent)
 					applyUpdate(false)
 				end
 			)
-		elseif not silent then
+		else
 			updateState.available = false
-			notify("Already on the latest build (v" .. HUB_VERSION .. ")", "good")
+			if not silent then
+				notify("Already on the latest build (v" .. HUB_VERSION .. ")", "good")
+			end
 		end
 	end)
 end

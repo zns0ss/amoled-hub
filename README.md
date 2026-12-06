@@ -1,8 +1,11 @@
 # AMOLED Script Hub
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/zns0ss/amoled-hub/main/ScriptHubAMOLED.lua"))()
+loadstring(game:HttpGet("https://cdn.jsdelivr.net/gh/zns0ss/amoled-hub@main/ScriptHubAMOLED.lua"))()
 ```
+
+`raw.githubusercontent.com/zns0ss/amoled-hub/main/ScriptHubAMOLED.lua` works too, but its CDN copy lags a push by ~5 min.
+jsDelivr is fresher; after pushing, purge it with `curl https://purge.jsdelivr.net/gh/zns0ss/amoled-hub@main/ScriptHubAMOLED.lua`.
 
 Standalone script hub UI for Roblox executors. Pure Luau, single file, zero dependency on Nameless Admin.
 
@@ -75,12 +78,13 @@ RScripts API key (optional, session only) switches to `api.rscripts.net/v1` with
 
 `HUB_VERSION` lives at the top of the file and is printed next to the title.
 
-On boot (2 s delay, silent) the hub fetches its own raw file, reads the remote `HUB_VERSION` and compares it numerically.
+On boot (2 s delay, silent) the hub polls every mirror in `UPDATE_MIRRORS`, parses the remote `HUB_VERSION` and keeps the highest one.
+Both jsDelivr and raw.githubusercontent are polled on purpose: the raw CDN copy lags a push by ~5 minutes and would otherwise hide fresh builds.
 If the remote build is newer, a toast appears with an `UPDATE` button that downloads the new file and restarts the UI in place
 (the old ScreenGui is destroyed, the new chunk runs immediately — no re-execute needed).
 
 ```
-getgenv().AMOLEDHub.version        -- running version
+getgenv().AMOLEDHub.version        -- running version (1.1.1)
 getgenv().AMOLEDHub.updateState    -- { remote, available, checked }
 getgenv().AMOLEDHub.checkUpdate()  -- manual check, shows a toast either way
 getgenv().AMOLEDHub.applyUpdate()  -- download + swap now
