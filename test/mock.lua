@@ -209,6 +209,9 @@ rawget(localPlayer, "__props").Name = "MockPlayer"
 rawget(services.Players, "__props").LocalPlayer = localPlayer
 
 local function payloadFor(url)
+	if url:find("raw.githubusercontent", 1, true) then
+		return 'local HUB_VERSION  = "9.9.9"\nprint("remote build")'
+	end
 	if url:find("scriptblox", 1, true) then
 		return {
 			result = {
@@ -282,6 +285,10 @@ function game:GetService(name)
 	return services[name] or Instance.new(name)
 end
 function game:HttpGet(url)
+	local direct = payloadFor(url)
+	if type(direct) == "string" and not direct:find("^{", 1) then
+		return direct
+	end
 	payloadCounter = payloadCounter + 1
 	local key = "MOCKBODY:" .. tostring(payloadCounter)
 	payloads[key] = payloadFor(url)

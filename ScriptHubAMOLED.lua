@@ -12,6 +12,10 @@
 	==================================================================
 ]]
 
+local HUB_VERSION  = "1.1.0"
+local UPDATE_RAW   = "https://raw.githubusercontent.com/zns0ss/amoled-hub/main/ScriptHubAMOLED.lua"
+local AUTO_UPDATE  = false
+
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
 local HttpService     = game:GetService("HttpService")
@@ -43,6 +47,14 @@ local FONT_B = Enum.Font.GothamBold
 --------------------------------------------------------------------
 -- tiny ui helpers
 --------------------------------------------------------------------
+local function versionNumber(text)
+	local major, minor, patch = tostring(text or ""):match("(%d+)%.(%d+)%.(%d+)")
+	if not major then
+		return 0
+	end
+	return tonumber(major) * 100000 + tonumber(minor) * 1000 + tonumber(patch)
+end
+
 local function clamp(value, minimum, maximum)
 	value = tonumber(value) or 0
 	if value < minimum then
@@ -760,6 +772,7 @@ local accentDot = mk("Frame", {
 corner(accentDot, 3)
 
 label(header, "SCRIPT HUB", UDim2.fromOffset(200, 48), UDim2.fromOffset(32, 0), C.text, FONT_B, 14)
+label(header, "v" .. HUB_VERSION, UDim2.fromOffset(60, 48), UDim2.fromOffset(128, 1), C.faint, FONT, 10)
 
 local closeButton = makeButton(header, "X", UDim2.fromOffset(30, 28), UDim2.new(1, -46, 0, 10), C.cardOn, C.dim, function()
 	gui:Destroy()
@@ -1012,7 +1025,7 @@ mk("UIListLayout", {
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
 })
 
-notify = function(text, tone)
+notify = function(text, tone, actionLabel, actionFn)
 	local toneColor = C.accent
 	if tone == "good" then
 		toneColor = C.good
@@ -1029,8 +1042,14 @@ notify = function(text, tone)
 		BorderSizePixel = 0,
 	})
 	corner(toast, 9)
-	stroke(toast, toneColor, 1, 0.45)
+	local toastStroke = stroke(toast, toneColor, 1, 0.45)
 	pad(toast, 9, 12, 9, 12)
+	mk("UIListLayout", {
+		Parent = toast,
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+
 	local body = mk("TextLabel", {
 		Parent = toast,
 		Size = UDim2.new(1, 0, 0, 0),
@@ -1042,14 +1061,51 @@ notify = function(text, tone)
 		TextColor3 = C.text,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		LayoutOrder = 1,
 	})
-	task.delay(4.5, function()
+
+	local fadeTargets = { body }
+
+	if actionLabel and actionFn then
+		local action = mk("TextButton", {
+			Parent = toast,
+			Size = UDim2.new(1, 0, 0, 24),
+			BackgroundColor3 = toneColor,
+			BorderSizePixel = 0,
+			AutoButtonColor = false,
+			Text = tostring(actionLabel),
+			Font = FONT,
+			TextSize = 11,
+			TextColor3 = C.text,
+			LayoutOrder = 2,
+		})
+		corner(action, 7)
+		action.MouseButton1Click:Connect(function()
+			toast:Destroy()
+			local ok, err = pcall(actionFn)
+			if not ok then
+				notify("Action failed: " .. tostring(err), "bad")
+			end
+		end)
+		fadeTargets[#fadeTargets + 1] = action
+	end
+
+	task.delay(actionLabel and 25 or 4.5, function()
 		if not toast.Parent then
 			return
 		end
 		local info = TweenInfo.new(0.25)
 		TweenService:Create(toast, info, { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(body, info, { TextTransparency = 1 }):Play()
+		TweenService:Create(toastStroke, info, { Transparency = 1 }):Play()
+		for _, target in ipairs(fadeTargets) do
+			pcall(function()
+				if target:IsA("TextButton") then
+					TweenService:Create(target, info, { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
+				else
+					TweenService:Create(target, info, { TextTransparency = 1 }):Play()
+				end
+			end)
+		end
 		task.delay(0.3, function()
 			if toast.Parent then
 				toast:Destroy()
@@ -1868,6 +1924,77 @@ setTab = function(name)
 end
 
 --------------------------------------------------------------------
+-- updater
+--------------------------------------------------------------------
+local updateState = { remote = nil, available = false, checked = false }
+
+local applyUpdate = function(silent)
+	task.spawn(function()
+		local source, code = httpGet(UPDATE_RAW .. "?t=" .. tostring(os.time()), { ["Accept"] = "text/plain,*/*" })
+		if not source then
+			if not silent then
+				notify("Update download failed (" .. tostring(code) .. ")", "bad")
+			end
+			return
+		end
+		local loader = loadstring or load
+		local chunk, compileError = loader(source, "@AMOLED/update")
+		if not chunk then
+			notify("Update compile error: " .. tostring(compileError), "bad")
+			return
+		end
+		notify("Updating to the latest build...", "accent")
+		pcall(function()
+			gui:Destroy()
+		end)
+		local ok, runtimeError = pcall(chunk)
+		if not ok then
+			if warn then
+				warn("[AMOLED] update failed: " .. tostring(runtimeError))
+			end
+		end
+	end)
+end
+
+local checkUpdate = function(silent)
+	task.spawn(function()
+		local body, code = httpGet(UPDATE_RAW .. "?t=" .. tostring(os.time()), { ["Accept"] = "text/plain,*/*" })
+		updateState.checked = true
+		if not body then
+			if not silent then
+				notify("Update check failed (" .. tostring(code) .. ")", "warn")
+			end
+			return
+		end
+		local remote = body:match("HUB_VERSION%s*=%s*\"([%d%.]+)\"")
+		if not remote then
+			updateState.checked = true
+			return
+		end
+		updateState.remote = remote
+		if versionNumber(remote) > versionNumber(HUB_VERSION) then
+			updateState.available = true
+			if AUTO_UPDATE and not _G.__amoledAutoUpdated then
+				_G.__amoledAutoUpdated = true
+				applyUpdate(true)
+				return
+			end
+			notify(
+				string.format("Update available: v%s (running v%s)", remote, HUB_VERSION),
+				"warn",
+				"UPDATE",
+				function()
+					applyUpdate(false)
+				end
+			)
+		elseif not silent then
+			updateState.available = false
+			notify("Already on the latest build (v" .. HUB_VERSION .. ")", "good")
+		end
+	end)
+end
+
+--------------------------------------------------------------------
 -- boot
 --------------------------------------------------------------------
 readIndex()
@@ -1880,6 +2007,10 @@ if getgenv then
 		gui = gui,
 		providers = PROVIDERS,
 		refresh = function() fetchPage() end,
+		version = HUB_VERSION,
+		updateState = updateState,
+		checkUpdate = function() checkUpdate(false) end,
+		applyUpdate = function() applyUpdate(false) end,
 		open = function()
 			main.Visible = true
 		end,
@@ -1890,3 +2021,6 @@ if getgenv then
 end
 
 notify("AMOLED Script Hub ready - RightShift hides the window", "good")
+task.delay(2, function()
+	checkUpdate(true)
+end)

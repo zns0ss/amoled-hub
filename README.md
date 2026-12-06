@@ -71,6 +71,23 @@ RScripts API key (optional, session only) switches to `api.rscripts.net/v1` with
 
 `Parse` is defensive: it accepts `result.scripts`, `data[1]`, `data.item`, `data.scripts`, `info.maxPages`, `pagination.hasMore`, and splits `variants[]` into independent rows so saving one variant never overwrites a sibling.
 
+## Updater
+
+`HUB_VERSION` lives at the top of the file and is printed next to the title.
+
+On boot (2 s delay, silent) the hub fetches its own raw file, reads the remote `HUB_VERSION` and compares it numerically.
+If the remote build is newer, a toast appears with an `UPDATE` button that downloads the new file and restarts the UI in place
+(the old ScreenGui is destroyed, the new chunk runs immediately — no re-execute needed).
+
+```
+getgenv().AMOLEDHub.version        -- running version
+getgenv().AMOLEDHub.updateState    -- { remote, available, checked }
+getgenv().AMOLEDHub.checkUpdate()  -- manual check, shows a toast either way
+getgenv().AMOLEDHub.applyUpdate()  -- download + swap now
+```
+
+Set `AUTO_UPDATE = true` at the top of the file to swap builds without asking (applies once per session).
+
 ## Options
 
 Tabs `PUBLIC` / `SAVED`, engine dropdown, search, filter cycle (All / Keyless / Key required),
