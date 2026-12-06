@@ -1,5 +1,9 @@
 # AMOLED Script Hub
 
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/zns0ss/amoled-hub/main/ScriptHubAMOLED.lua"))()
+```
+
 Standalone script hub UI for Roblox executors. Pure Luau, single file, zero dependency on Nameless Admin.
 
 ```
