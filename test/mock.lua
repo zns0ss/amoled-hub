@@ -212,6 +212,9 @@ local function payloadFor(url)
 	if url:find("jsdelivr", 1, true) then
 		return 'local HUB_VERSION  = "1.2.0"\n-- ' .. string.rep("y", 3000) .. '\nprint("fresh mirror")'
 	end
+	if url:find("apis.roblox.com/universes", 1, true) then
+		return '{"universeId":4154513353}'
+	end
 	if url:find("scriptblox", 1, true) then
 		return {
 			result = {
@@ -286,7 +289,7 @@ function game:GetService(name)
 end
 function game:HttpGet(url)
 	local direct = payloadFor(url)
-	if type(direct) == "string" and not direct:find("^{", 1) then
+	if type(direct) == "string" then
 		return direct
 	end
 	payloadCounter = payloadCounter + 1
@@ -300,6 +303,10 @@ workspace = { CurrentCamera = camera }
 -- service behaviour
 local HttpService = services.HttpService
 function HttpService:JSONDecode(body)
+	if type(body) == "string" then
+		local uid = body:match('"universeId"%s*:%s*(%d+)')
+		if uid then return { universeId = tonumber(uid) } end
+	end
 	if type(body) == "string" and payloads[body] then
 		return payloads[body]
 	end

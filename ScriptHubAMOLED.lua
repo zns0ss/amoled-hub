@@ -12,7 +12,7 @@
 	==================================================================
 ]]
 
-local HUB_VERSION = "1.4.0"
+local HUB_VERSION = "1.4.1"
 
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
@@ -1564,6 +1564,7 @@ local function actionSave(row)
 			provider = row.provider,
 			gameName = row.gameName,
 			placeId = row.placeId,
+			imageUrl = row.imageUrl,
 			path = path,
 			bytes = #source_,
 			at = os.time and os.time() or 0,
@@ -1595,18 +1596,33 @@ end
 
 local function actionJoin(row)
 	local place = tonumber(row.placeId)
-	if not place then
-		notify("No place id for this entry", "warn")
+	if not place or place <= 0 then
+		notify("This entry has no place id", "warn")
 		return
 	end
-	local ok, err = pcall(function()
-		TeleportService:Teleport(place, LocalPlayer)
+	place = math.floor(place)
+	task.spawn(function()
+		-- a bogus id (universeId, listing id, patched place) raises Roblox error 773,
+		-- so the id is resolved first and a clean toast replaces the dialog
+		local body = httpGet(string.format("https://apis.roblox.com/universes/v1/places/%d/universe", place), { ["Accept"] = "application/json" })
+		local data = body and jsonDecode(body)
+		if not (type(data) == "table" and tonumber(data.universeId)) then
+			notify("Place " .. tostring(place) .. " is not joinable - no valid Roblox place", "warn")
+			return
+		end
+		local ok, err = pcall(function()
+			if type(TeleportService.TeleportAsync) == "function" then
+				TeleportService:TeleportAsync(place, { LocalPlayer })
+			else
+				TeleportService:Teleport(place, LocalPlayer)
+			end
+		end)
+		if ok then
+			notify("Joining place " .. tostring(place), "good")
+		else
+			notify("Teleport failed: " .. tostring(err), "bad")
+		end
 	end)
-	if ok then
-		notify("Joining place " .. tostring(place), "good")
-	else
-		notify("Teleport failed: " .. tostring(err), "bad")
-	end
 end
 
 --------------------------------------------------------------------
@@ -1885,6 +1901,7 @@ render = function()
 						provider = record.provider or "LOCAL",
 						gameName = record.gameName,
 						placeId = record.placeId,
+						imageUrl = record.imageUrl,
 						description = string.format("%d bytes stored locally", tonumber(record.bytes) or 0),
 					}
 				end

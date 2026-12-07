@@ -82,3 +82,21 @@ check("robloxscripts accessType free -> not paid", hub.rows[1].paid, false)
 hub.engine = "RScripts"
 api.refresh()
 check("rscripts relative image", hub.rows[1].imageUrl, "https://rscripts.net/new.webp")
+
+-- saved entries keep the game thumbnail
+hub.engine = "RScripts"
+hub.query = ""
+hub.page = 1
+api.refresh()
+click(findButton(api.gui, "SAVE"))
+local record
+for _, id in ipairs(hub.savedOrder) do record = hub.saved[id] end
+check("saved record keeps image", record and record.imageUrl, "https://rscripts.net/new.webp")
+click(findButton(api.gui, "SAVED"))
+print("saved tab render survived")
+
+-- join validates the place first (mock returns universeId), back on PUBLIC
+click(findButton(api.gui, "PUBLIC"))
+hub.engine = "RScripts"
+api.refresh()
+check("join validates and teleports", click(findButton(api.gui, "JOIN")) and _G.__LAST_TELEPORT, 444)

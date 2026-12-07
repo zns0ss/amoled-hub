@@ -80,6 +80,14 @@ RScripts API key (optional, session only) switches to `api.rscripts.net/v1` with
 
 `Parse` is defensive: it accepts `result.scripts`, `data[1]`, `data.item`, `data.scripts`, `info.maxPages`, `pagination.hasMore`, and splits `variants[]` into independent rows so saving one variant never overwrites a sibling.
 
+## JOIN
+
+`JOIN` never fires Roblox blind. The place id is resolved against
+`apis.roblox.com/universes/v1/places/<id>/universe` first; if the id is not a real Roblox place
+(universeId, listing id, patched entry) the hub shows a toast instead of letting Roblox throw
+error 773 / "attempted to teleport to a place that is restricted". Valid ids go through
+`TeleportAsync`, falling back to `Teleport`.
+
 ## Options
 
 Tabs `PUBLIC` / `SAVED`, engine dropdown, search, filter cycle (All / Keyless / Key required),
@@ -91,7 +99,7 @@ Dropped on purpose: the `supported` tab (it listed Nameless's own catalog and ne
 ## Storage
 
 ```
-AMOLEDHub/saved/index.json     record index
+AMOLEDHub/saved/index.json     record index (keeps title, author, provider, placeId, imageUrl)
 AMOLEDHub/saved/<hash>.lua     script source
 AMOLEDHub/images/<hash>.png    thumbnail cache -> getcustomasset
 ```
