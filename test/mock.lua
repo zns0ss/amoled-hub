@@ -267,11 +267,15 @@ local function payloadFor(url)
 		}
 	elseif url:find("rscripts", 1, true) then
 		return {
-			data = { { id = 5, title = "RScripts Entry", rawScript = "print(2)",
-				game = { title = "Blox Fruits", placeId = "444" },
-				creator = { username = "c", isVerified = false },
-				isKeySystem = false, isMobileReady = true, imageUrl = "/new.webp" } },
-			meta = { totalPages = 7 },
+			scripts = { {
+				_id = "6a8a8ef288d37fbdc41591ba", title = "RScripts Entry",
+				description = "auto farm, pvp, raid", slug = "rscripts-entry",
+				rawScript = "https://rscripts.net/raw/test.txt",
+				game = { _id = "65c80f19", placeId = "2753915549", title = "Blox Fruits", imgurl = "https://tr.rbxcdn.com/g.png" },
+				image = "/new.webp", keySystem = true, mobileReady = false, paid = false,
+				private = false, user = { username = "rsdev" }, views = 20000,
+			} },
+			info = { currentPage = 1, maxPages = 2768 },
 		}
 	elseif url:find("haxhell", 1, true) then
 		return {

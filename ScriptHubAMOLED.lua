@@ -12,7 +12,7 @@
 	==================================================================
 ]]
 
-local HUB_VERSION = "1.5.0"
+local HUB_VERSION = "1.5.1"
 
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
@@ -593,8 +593,12 @@ PROVIDERS.RScripts = {
 		for _, entry in ipairs(list) do
 			local gameName, placeId = firstGame(entry)
 			local author, verified = firstAuthor(entry)
+			local mobileFlag = entry.mobileReady
+			if mobileFlag == nil then
+				mobileFlag = entry.isMobileReady
+			end
 			rows[#rows + 1] = newRow({
-				id = "rs:" .. tostring(entry.id or entry.slug or entry.title),
+				id = "rs:" .. tostring(entry._id or entry.id or entry.slug or entry.title),
 				title = entry.title or entry.name,
 				description = entry.description,
 				author = author,
@@ -603,9 +607,9 @@ PROVIDERS.RScripts = {
 				placeId = placeId,
 				imageUrl = absoluteImage(entry.imageUrl or entry.image or entry.thumbnail, "https://rscripts.net"),
 				source = entry.rawScript or entry.scriptLink or entry.raw or entry.script,
-				key = entry.isKeySystem == true or entry.key == true,
+				key = entry.keySystem == true or entry.isKeySystem == true or entry.key == true,
 				paid = entry.isPaid == true or entry.paid == true,
-				mobile = entry.isMobileReady,
+				mobile = mobileFlag,
 				universal = entry.universal == true or entry.isUniversal == true,
 				views = entry.views,
 				provider = "RScripts",
@@ -614,15 +618,15 @@ PROVIDERS.RScripts = {
 		local meta = data.meta or {}
 		local pages = page
 		local candidates = {
-			meta.totalPages,
-			data.info and data.info.maxPages,
-			data.info and data.info.totalPages,
-			meta.pagination and meta.pagination.scripts and meta.pagination.scripts.totalPages,
-			data.pagination and (data.pagination.totalPages or data.pagination.pages),
+			{ meta.totalPages },
+			{ data.info and data.info.maxPages },
+			{ data.info and data.info.totalPages },
+			{ meta.pagination and meta.pagination.scripts and meta.pagination.scripts.totalPages },
+			{ data.pagination and (data.pagination.totalPages or data.pagination.pages) },
 		}
-		for _, value in ipairs(candidates) do
-			if tonumber(value) then
-				pages = tonumber(value)
+		for _, slot in ipairs(candidates) do
+			if tonumber(slot[1]) then
+				pages = tonumber(slot[1])
 				break
 			end
 		end

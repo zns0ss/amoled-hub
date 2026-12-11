@@ -82,6 +82,10 @@ check("robloxscripts accessType free -> not paid", hub.rows[1].paid, false)
 hub.engine = "RScripts"
 api.refresh()
 check("rscripts relative image", hub.rows[1].imageUrl, "https://rscripts.net/new.webp")
+check("rscripts pages from info.maxPages", hub.pages, 2768)
+check("rscripts key from keySystem", hub.rows[1].key, true)
+check("rscripts mobileReady false -> pc only", hub.rows[1].mobile, false)
+check("rscripts placeId", hub.rows[1].placeId, "2753915549")
 
 -- saved entries keep the game thumbnail
 hub.engine = "RScripts"
@@ -99,7 +103,7 @@ print("saved tab render survived")
 click(findButton(api.gui, "PUBLIC"))
 hub.engine = "RScripts"
 api.refresh()
-check("join validates and teleports", click(findButton(api.gui, "JOIN")) and _G.__LAST_TELEPORT, 444)
+check("join validates and teleports", click(findButton(api.gui, "JOIN")) and _G.__LAST_TELEPORT, 2753915549)
 
 -- live search: instant client-side narrowing, no server round trip needed
 local function findTextBox(root)

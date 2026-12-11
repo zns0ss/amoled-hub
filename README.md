@@ -79,7 +79,7 @@ No loadstring is ever executed by `COPY`, and no clipboard API means the line op
 | ScriptBlox | `/api/script/fetch` | `/api/script/search` | `&key=0/1` |
 | RobloxScripts | `/api/v1/scripts` | `&q=` | `&access=key` |
 | RoScripts | `api.roscripts.io/v1/scripts` | `/v1/scripts/search` | `&key=0/1` |
-| RScripts | `rscripts.net/api/v2/scripts` | `&q=` | `&noKeySystem=true` (keyed API) |
+| RScripts | `rscripts.net/api/v2/scripts` → `{scripts[], info.maxPages}` | `&q=` | `&noKeySystem=true` (keyed API only) |
 | HaxHell | `/api/v1/scripts` | `/api/v1/search/scripts` | `&keySystem=false/true` |
 
 RScripts API key (optional, session only) switches to `api.rscripts.net/v1` with `Authorization: Bearer <key>`.
