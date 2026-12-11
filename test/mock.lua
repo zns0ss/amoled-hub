@@ -82,7 +82,16 @@ function Methods:WaitForChild(name)
 end
 
 function Methods:GetPropertyChangedSignal(prop)
-	return signal("Changed:" .. tostring(prop))
+	local signals = rawget(self, "__propsignals")
+	if not signals then
+		signals = {}
+		rawset(self, "__propsignals", signals)
+	end
+	local key = "Changed:" .. tostring(prop)
+	if not signals[key] then
+		signals[key] = signal(key)
+	end
+	return signals[key]
 end
 
 function Methods:Clone()

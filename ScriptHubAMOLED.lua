@@ -12,7 +12,7 @@
 	==================================================================
 ]]
 
-local HUB_VERSION = "1.4.1"
+local HUB_VERSION = "1.5.0"
 
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
@@ -261,6 +261,7 @@ local hub = {
 	filter = "all",
 	filters = { "all", "keyless", "key" },
 	query = "",
+	filterText = "",
 	page = 1,
 	pages = 1,
 	rows = {},
@@ -884,11 +885,9 @@ pcall(function()
 end)
 
 local function submitSearch()
-	local text = searchBox.Text
-	if text:find("^%s*$") then
-		text = ""
-	end
-	hub.query = text:gsub("^%s+", ""):gsub("%s+$", "")
+	local text = (searchBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	hub.query = text
+	hub.filterText = string.lower(text)
 	hub.page = 1
 	if hub.tab ~= "public" then
 		setTab("public")
@@ -897,18 +896,58 @@ local function submitSearch()
 	end
 end
 
-searchBox.FocusLost:Connect(function(enterPressed)
+searchBox.FocusLost:Connect(function()
 	submitSearch()
 end)
+
+-- live search: narrows what is already on screen on every keystroke,
+-- and re-queries the provider once typing pauses (450 ms).
+local searchToken = 0
 searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	local raw = (searchBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	hub.filterText = string.lower(raw)
+	searchToken = searchToken + 1
+	local token = searchToken
+
 	if hub.tab == "saved" then
 		render()
+		return
 	end
+
+	render()
+
+	if #raw < 2 then
+		if #raw == 0 and hub.query ~= "" then
+			task.delay(0.45, function()
+				if token ~= searchToken then
+					return
+				end
+				hub.query = ""
+				hub.page = 1
+				fetchPage()
+			end)
+		end
+		return
+	end
+
+	if hub.query == raw then
+		return
+	end
+
+	task.delay(0.45, function()
+		if token ~= searchToken then
+			return
+		end
+		hub.query = raw
+		hub.page = 1
+		fetchPage()
+	end)
 end)
 
 local searchClear = makeButton(searchRow, "CLEAR", UDim2.fromOffset(64, 24), UDim2.new(1, -76, 0.5, -12), C.panel, C.dim, function()
 	searchBox.Text = ""
 	hub.query = ""
+	hub.filterText = ""
 	hub.page = 1
 	if hub.tab == "public" then
 		fetchPage()
@@ -1875,6 +1914,17 @@ local function clearList()
 	end
 end
 
+local function passesLocalFilter(row, term)
+	if not hasText(term) then
+		return true
+	end
+	local haystack = string.lower(
+		tostring(row.title or "") .. " " .. tostring(row.author or "") .. " " ..
+		tostring(row.gameName or "") .. " " .. tostring(row.provider or "")
+	)
+	return haystack:find(term, 1, true) ~= nil
+end
+
 render = function()
 	clearList()
 
@@ -1908,7 +1958,13 @@ render = function()
 			end
 		end
 	else
-		rows = hub.rows
+		rows = {}
+		local term = hub.filterText or ""
+		for _, row in ipairs(hub.rows) do
+			if passesLocalFilter(row, term) then
+				rows[#rows + 1] = row
+			end
+		end
 	end
 
 	for index, row in ipairs(rows) do
@@ -1931,7 +1987,11 @@ render = function()
 		statusLabel.Text = string.format("saved   %d script%s", #rows, #rows == 1 and "" or "s")
 	else
 		pageLabel.Text = string.format("%d / %d", hub.page, math.max(hub.pages, 1))
-		statusLabel.Text = string.format("%s   %d results", tostring(hub.engine), #rows)
+		if #rows ~= #hub.rows then
+			statusLabel.Text = string.format("%s   %d of %d", tostring(hub.engine), #rows, #hub.rows)
+		else
+			statusLabel.Text = string.format("%s   %d results", tostring(hub.engine), #rows)
+		end
 	end
 	prevButton.TextColor3 = hub.page > 1 and C.text or C.faint
 	nextButton.TextColor3 = hub.page < hub.pages and C.text or C.faint

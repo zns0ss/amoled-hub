@@ -25,6 +25,12 @@ loadstring(game:HttpGet("https://your.host/ScriptHubAMOLED.lua"))()
 
 RightShift hides / shows the window.
 
+## Live search
+
+Typing narrows the visible list on every keystroke (client-side substring over title, author, game and provider),
+then re-queries the provider once typing pauses for 450 ms. No need to type the exact game title — a fragment works.
+Results are server-paginated: ScriptBlox 20/page (3814 pages live), RobloxScripts 24, RoScripts 20, so `NEXT` walks the rest.
+
 ## Minimize
 
 The `-` button in the header (or RightShift) hides the window and leaves a 50x50 black square on screen.

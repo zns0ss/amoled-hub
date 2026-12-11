@@ -100,3 +100,45 @@ click(findButton(api.gui, "PUBLIC"))
 hub.engine = "RScripts"
 api.refresh()
 check("join validates and teleports", click(findButton(api.gui, "JOIN")) and _G.__LAST_TELEPORT, 444)
+
+-- live search: instant client-side narrowing, no server round trip needed
+local function findTextBox(root)
+	local found
+	local function walk(node)
+		if found then return end
+		if rawget(node, "__class") == "TextBox" then found = node return end
+		for _, child in ipairs(rawget(node, "__children") or {}) do walk(child) end
+	end
+	walk(root)
+	return found
+end
+local function countByText(root, text)
+	local total = 0
+	local function walk(node)
+		if rawget(node, "__class") == "TextButton" and (rawget(node, "__props") or {}).Text == text then total = total + 1 end
+		for _, child in ipairs(rawget(node, "__children") or {}) do walk(child) end
+	end
+	walk(root)
+	return total
+end
+
+hub.engine = "ScriptBlox"
+hub.query = ""
+api.refresh()
+local box = findTextBox(api.gui)
+local before = countByText(api.gui, "COPY")
+check("cards rendered before typing", before > 0, true)
+
+box.Text = "doo"
+for _, fn in ipairs(box:GetPropertyChangedSignal("Text").__handlers) do
+	pcall(fn)
+end
+check("live filter text captured", hub.filterText, "doo")
+check("match keeps the card", countByText(api.gui, "COPY"), before)
+
+box.Text = "zzzzzz"
+for _, fn in ipairs(box:GetPropertyChangedSignal("Text").__handlers) do
+	pcall(fn)
+end
+check("typing narrows instantly, card gone", countByText(api.gui, "COPY"), before - 1)
+check("server rows untouched while narrowing", #hub.rows, 1)
