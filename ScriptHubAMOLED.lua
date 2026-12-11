@@ -12,7 +12,8 @@
 	==================================================================
 ]]
 
-local HUB_VERSION = "1.5.1"
+local HUB_VERSION = "1.6.0"
+local DEFAULT_RS_KEY = "rsc_live_PEB0V6LNnWjWfK0UXgtPoM7-JLgE1ffn"
 
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
@@ -267,7 +268,7 @@ local hub = {
 	rows = {},
 	token = 0,
 	busy = false,
-	rsKey = nil,
+	rsKey = DEFAULT_RS_KEY,
 	saved = {},
 	savedOrder = {},
 }

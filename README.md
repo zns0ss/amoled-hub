@@ -82,7 +82,7 @@ No loadstring is ever executed by `COPY`, and no clipboard API means the line op
 | RScripts | `rscripts.net/api/v2/scripts` → `{scripts[], info.maxPages}` | `&q=` | `&noKeySystem=true` (keyed API only) |
 | HaxHell | `/api/v1/scripts` | `/api/v1/search/scripts` | `&keySystem=false/true` |
 
-RScripts API key (optional, session only) switches to `api.rscripts.net/v1` with `Authorization: Bearer <key>`.
+`DEFAULT_RS_KEY` ships a working RScripts key, so the keyed API (`api.rscripts.net/v1`, 46k scripts, 20/page) is active out of the box — that is why `keyless`/`key` filters hit 26k vs 46k. `KEY` in the header replaces or clears it for the session. **The key sits in a public repo** — regenerate and swap the constant if it ever gets rate-limited.
 
 `Parse` is defensive: it accepts `result.scripts`, `data[1]`, `data.item`, `data.scripts`, `info.maxPages`, `pagination.hasMore`, and splits `variants[]` into independent rows so saving one variant never overwrites a sibling.
 
