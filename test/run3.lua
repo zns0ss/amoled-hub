@@ -24,3 +24,7 @@ hub.rsKey = "secret"
 print("rscripts+key:", rs.url("aim", 1, "keyless", hub), "auth:", rs.headers(hub).Authorization)
 hub.rsKey = nil
 print("rscripts pub:", rs.url("aim", 1, "all", hub), "auth:", tostring(rs.headers(hub).Authorization))
+
+local fb = api.providers.RScripts.fallback("tower", 2, "all", hub)
+print("rscripts fallback:", fb)
+print("  has v2:", fb:find("rscripts.net/api/v2/scripts", 1, true) ~= nil, "| has q:", fb:find("q=tower", 1, true) ~= nil)

@@ -12,7 +12,7 @@
 	==================================================================
 ]]
 
-local HUB_VERSION = "1.6.0"
+local HUB_VERSION = "1.6.1"
 local DEFAULT_RS_KEY = "rsc_live_PEB0V6LNnWjWfK0UXgtPoM7-JLgE1ffn"
 
 local Players         = game:GetService("Players")
@@ -552,14 +552,19 @@ PROVIDERS.RScripts = {
 	label = "RScripts",
 	site = "https://rscripts.net/script/",
 	headers = function(state)
-		local h = { ["Accept"] = "application/json" }
-		if hasText(state.rsKey) then
+		local h = {
+			["Accept"] = "application/json",
+			["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+			["Referer"] = "https://rscripts.net/",
+			["Origin"] = "https://rscripts.net",
+		}
+		if HTTP_REQUEST and hasText(state.rsKey) then
 			h["Authorization"] = "Bearer " .. state.rsKey
 		end
 		return h
 	end,
 	url = function(query, page, filter, state)
-		if hasText(state.rsKey) then
+		if HTTP_REQUEST and hasText(state.rsKey) then
 			page = math.min(page, 200)
 			local url = string.format("https://api.rscripts.net/v1/scripts?page=%d&limit=20&sort=newest", page)
 			if filter == "keyless" then
@@ -575,6 +580,20 @@ PROVIDERS.RScripts = {
 			url = url .. "&q=" .. urlencode(clip(query, 100))
 		end
 		return url
+	end,
+	fallback = function(query, page)
+		local url = string.format("https://rscripts.net/api/v2/scripts?page=%d&orderBy=date&sort=desc", page)
+		if query ~= "" then
+			url = url .. "&q=" .. urlencode(clip(query, 100))
+		end
+		return url
+	end,
+	fallbackHeaders = function()
+		return {
+			["Accept"] = "application/json",
+			["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+			["Referer"] = "https://rscripts.net/",
+		}
 	end,
 	parse = function(data, page)
 		local root = data.data or data
@@ -2036,18 +2055,24 @@ fetchPage = function()
 		end
 
 		local data = jsonDecode(body)
-		if not data and hub.engine == "RScripts" and not hasText(hub.rsKey) then
-			local altUrl = string.format("https://api.rscripts.net/v1/scripts?page=%d&limit=20&sort=newest", hub.page)
-			local altBody = httpGet(altUrl, headers)
-			if altBody then
-				data = jsonDecode(altBody)
+		if not data and provider.fallback then
+			local altUrl = provider.fallback(hub.query, hub.page, hub.filter, hub)
+			if altUrl then
+				local altHeaders = provider.fallbackHeaders and provider.fallbackHeaders(hub) or headers
+				local altBody = httpGet(altUrl, altHeaders)
+				data = altBody and jsonDecode(altBody)
 			end
 		end
 		if not data then
 			hub.rows = {}
 			hub.pages = hub.page
 			render()
-			notify(hub.engine .. " returned invalid JSON", "bad")
+			local blocked = body:find("<html", 1, true) or body:find("<!doctype", 1, true) or body:find("<!DOCTYPE", 1, true)
+			if blocked then
+				notify(hub.engine .. " blocked the request (Cloudflare) - tap the tab to retry", "warn")
+			else
+				notify(hub.engine .. " returned an unexpected response", "bad")
+			end
 			return
 		end
 
