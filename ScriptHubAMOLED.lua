@@ -12,7 +12,7 @@
 	==================================================================
 ]]
 
-local HUB_VERSION = "1.6.1"
+local HUB_VERSION = "1.6.2"
 local DEFAULT_RS_KEY = "rsc_live_PEB0V6LNnWjWfK0UXgtPoM7-JLgE1ffn"
 
 local Players         = game:GetService("Players")
@@ -1673,17 +1673,38 @@ local function actionJoin(row)
 			notify("Place " .. tostring(place) .. " is not joinable - no valid Roblox place", "warn")
 			return
 		end
-		local ok, err = pcall(function()
-			if type(TeleportService.TeleportAsync) == "function" then
-				TeleportService:TeleportAsync(place, { LocalPlayer })
-			else
+		-- Teleport() first: on the client TeleportAsync throws
+		-- "TeleportUnknown must be called from a Server"
+		local attempts = {
+			function()
 				TeleportService:Teleport(place, LocalPlayer)
+			end,
+			function()
+				TeleportService:Teleport(place)
+			end,
+			function()
+				TeleportService:TeleportAsync(place, { LocalPlayer })
+			end,
+		}
+		local ok, failure = false, nil
+		for _, attempt in ipairs(attempts) do
+			local attemptOk, attemptErr = pcall(attempt)
+			if attemptOk then
+				ok = true
+				break
 			end
-		end)
+			failure = attemptErr
+		end
 		if ok then
 			notify("Joining place " .. tostring(place), "good")
 		else
-			notify("Teleport failed: " .. tostring(err), "bad")
+			notify("Teleport blocked by this executor - link copied", "warn")
+			pcall(function()
+				setClipboard("https://www.roblox.com/games/" .. tostring(place))
+			end)
+			if warn then
+				warn("[AMOLED] teleport failed: " .. tostring(failure))
+			end
 		end
 	end)
 end
@@ -2104,6 +2125,17 @@ setTab = function(name)
 		readIndex()
 		render()
 	end
+end
+
+--------------------------------------------------------------------
+-- teleport init failures (async path) -> toast instead of silence
+--------------------------------------------------------------------
+if TeleportService and TeleportService.TeleportInitFailed then
+	pcall(function()
+		TeleportService.TeleportInitFailed:Connect(function(_, result, message)
+			notify("Teleport failed: " .. tostring(message or result), "bad")
+		end)
+	end)
 end
 
 --------------------------------------------------------------------
